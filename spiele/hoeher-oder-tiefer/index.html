@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Höher oder Tiefer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: laut, schnell, Gameshow für zwei am Handy
+   IDEA: zwei Preisschilder gegeneinander – oben bekannt, unten verdeckt
+   PICTURE: zwei große Karten, die Zahl zählt beim Aufdecken hoch
+   COLOUR and TYPE: Schwarz, Neon-Gelb als Akzent, Rot/Grün nur für Ergebnis; Archivo Black
+   LAYOUT: eine Spalte, Punktestand oben, zwei Riesen-Buttons unten */
+:root{color-scheme:dark;--bg:#0d0d10;--card:#1b1b22;--ink:#f5f5f0;--mute:#9a9aa8;--y:#ffe14d;--up:#2fd47a;--down:#ff4d5e}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:520px;margin:0 auto;padding:16px 16px 40px}
+h1{font:40px/1.02 "Archivo Black",Archivo,sans-serif;margin:18px 0 6px;text-transform:none}
+h1 em{font-style:normal;color:var(--y)}
+h2{font-size:24px;line-height:1.15;margin:0 0 10px}
+p{margin:6px 0}.mute{color:var(--mute)}
+.back{color:var(--mute);font-size:13px;text-decoration:none;font-weight:600}
+.screen{display:none}.screen.on{display:block;animation:up .3s ease}
+@keyframes up{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.screen.on{animation:none}.wheel svg{transition:none}.bar i{transition:none}}
+.card{background:var(--card);border-radius:18px;padding:18px;margin:14px 0}
+label{display:block;font-size:14px;color:var(--mute);margin:10px 0 4px}
+input[type=text]{width:100%;font:inherit;font-size:18px;padding:14px;border-radius:12px;border:2px solid #33333f;background:#111116;color:var(--ink)}
+input:focus,button:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+button{font:inherit;font-weight:800;font-size:18px;min-height:54px;border:0;border-radius:14px;padding:12px 18px;cursor:pointer;color:#111;background:var(--y);width:100%;margin-top:12px}
+button.sec{background:#2a2a34;color:var(--ink)}
+.chips{display:flex;gap:8px}.chips button{margin:0;background:#2a2a34;color:var(--ink)}.chips button.sel{background:var(--y);color:#111}
+.score{display:grid;grid-template-columns:1fr 1fr;gap:10px;position:sticky;top:0;z-index:5;padding:10px 0;background:linear-gradient(var(--bg) 80%,transparent)}
+.pl{background:var(--card);border-radius:14px;padding:10px 12px;border:2px solid transparent}
+.pl.act{border-color:var(--y)}.pl b{display:block;font:26px/1.1 "Archivo Black",sans-serif}.pl span{font-size:14px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+.bar{height:6px;border-radius:3px;background:#111;margin-top:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--y);width:0;transition:width .5s}
+.wheel{position:relative;width:min(84vw,330px);aspect-ratio:1;margin:18px auto 6px}
+.wheel svg{width:100%;height:100%;transition:transform 4s cubic-bezier(.15,.85,.2,1)}
+.ptr{position:absolute;left:50%;top:-8px;transform:translateX(-50%);border-left:14px solid transparent;border-right:14px solid transparent;border-top:26px solid var(--ink);z-index:2}
+.cat{font:28px/1.1 "Archivo Black",sans-serif;text-align:center;min-height:40px;margin:10px 0}
+.item{border-radius:20px;padding:20px 18px;margin:10px 0;text-align:center;background:var(--card);position:relative;transition:background .3s}
+.item .nm{font:26px/1.1 "Archivo Black",sans-serif;text-wrap:balance}
+.item .inf{color:var(--mute);font-size:14px;margin-top:4px}
+.item .val{font:34px/1.1 "Archivo Black",sans-serif;color:var(--y);margin-top:10px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.item .val.hid{color:#55556a}
+.item.ok{background:#123d27}.item.no{background:#4a1820}
+.vs{text-align:center;font:18px "Archivo Black",sans-serif;color:var(--mute);margin:-4px 0}
+.unit{text-align:center;color:var(--mute);font-size:14px}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btns button{min-height:68px;font-size:20px}
+.btns .hi{background:var(--up);color:#06210f}.btns .lo{background:var(--down);color:#2a0308}
+.streak{text-align:center;font-size:15px;color:var(--mute)}.streak b{color:var(--y);font-size:20px}
+.big{font:52px/1 "Archivo Black",sans-serif;text-align:center;margin:10px 0}
+small{font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<section id="s-setup" class="screen on">
+  <a class="back" href="../../">← Alle Spiele</a>
+  <h1>Höher oder <em>Tiefer</em></h1>
+  <p class="mute">Ist die verdeckte Zahl höher oder tiefer? Vermögen von Stars, Google-Suchen und Autopreise. Jede richtige Antwort bringt 1 Punkt. Wer daneben liegt, gibt das Handy weiter.</p>
+  <div class="card">
+    <label for="n1">Spieler 1</label><input id="n1" type="text" maxlength="14" placeholder="Name" autocomplete="off">
+    <label for="n2">Spieler 2</label><input id="n2" type="text" maxlength="14" placeholder="Name" autocomplete="off">
+    <label>Ziel-Punktzahl</label>
+    <div class="chips" id="goals"><button data-g="10">10</button><button data-g="20" class="sel">20</button><button data-g="35">35</button></div>
+    <button id="start">Los geht's</button>
+  </div>
+  <p class="mute"><small>Alle Zahlen sind gerundete Schätzungen: Vermögen aus öffentlichen Schätzungen (Stand ca. 2025), Google-Suchen als grobe monatliche Größenordnung weltweit, Autopreise als ungefährer Neupreis in Deutschland. Bei Gleichstand zählt beides als richtig.</small></p>
+</section>
+
+<div id="sb" class="score" hidden>
+  <div class="pl" id="p0"><span></span><b>0</b><div class="bar"><i></i></div></div>
+  <div class="pl" id="p1"><span></span><b>0</b><div class="bar"><i></i></div></div>
+</div>
+
+<section id="s-spin" class="screen">
+  <p class="mute" id="roundlbl" style="text-align:center"></p>
+  <div class="wheel"><div class="ptr"></div><svg id="wheel" viewBox="-110 -110 220 220"></svg></div>
+  <div class="cat" id="catname">&nbsp;</div>
+  <button id="spin">Rad drehen</button>
+  <button id="toTurn" hidden>Weiter</button>
+</section>
+
+<section id="s-hand" class="screen">
+  <div class="card" style="text-align:center">
+    <p class="mute">Gib das Handy an</p>
+    <div class="big" id="handName" style="font-size:40px"></div>
+    <p>Kategorie: <b id="handCat"></b></p>
+    <p class="mute"><small>Spiel so lange, bis du falsch liegst</small></p>
+    <button id="go">Ich bin bereit</button>
+  </div>
+</section>
+
+<section id="s-play" class="screen">
+  <p class="streak" id="streak"></p>
+  <div class="unit" id="unit"></div>
+  <div class="item" id="A"><div class="nm"></div><div class="inf"></div><div class="val"></div></div>
+  <div class="vs">gegen</div>
+  <div class="item" id="B"><div class="nm"></div><div class="inf"></div><div class="val hid">?</div></div>
+  <div class="btns" id="btns"><button class="hi" id="hi">▲ Höher</button><button class="lo" id="lo">▼ Tiefer</button></div>
+  <button id="cont" hidden>Weiter</button>
+</section>
+
+<section id="s-end" class="screen">
+  <div class="card" style="text-align:center">
+    <p class="mute" id="endWho"></p>
+    <div class="big" id="endPts"></div>
+    <p id="endMsg"></p>
+    <button id="endNext">Weiter</button>
+  </div>
+</section>
+
+<section id="s-win" class="screen">
+  <div class="card" style="text-align:center">
+    <p class="mute">Gewinner</p>
+    <div class="big" id="winName"></div>
+    <p id="winScore" style="font-size:20px"></p>
+    <button id="again">Revanche</button>
+    <button id="newNames" class="sec">Andere Namen</button>
+  </div>
+</section>
+</div>
+
+<script>
+{
+// Format: "Name|Wert|Info". Vermögen & Suchen in Mio, Autos in Euro.
+const CATS=[
+{n:"Sportler",c:"#2fd47a",u:"Geschätztes Vermögen",f:"usd",d:`Michael Jordan|3500|Basketball;LeBron James|1300|Basketball;Tiger Woods|1300|Golf;Cristiano Ronaldo|1400|Fußball;Lionel Messi|850|Fußball;Magic Johnson|1500|Basketball;Roger Federer|1100|Tennis;Floyd Mayweather|450|Boxen;Conor McGregor|200|MMA;Neymar|300|Fußball;Kylian Mbappé|200|Fußball;Lewis Hamilton|400|Formel 1;Max Verstappen|250|Formel 1;Michael Schumacher|600|Formel 1;Serena Williams|340|Tennis;Venus Williams|95|Tennis;Shaquille O'Neal|500|Basketball;David Beckham|500|Fußball;Zlatan Ibrahimović|200|Fußball;Usain Bolt|90|Leichtathletik;Novak Djokovic|250|Tennis;Rafael Nadal|220|Tennis;Tom Brady|300|Football;Patrick Mahomes|90|Football;Stephen Curry|200|Basketball;Kevin Durant|300|Basketball;Dirk Nowitzki|120|Basketball;Giannis Antetokounmpo|120|Basketball;Mike Tyson|10|Boxen;Canelo Álvarez|275|Boxen;Tyson Fury|150|Boxen;Anthony Joshua|150|Boxen;Khabib Nurmagomedov|50|MMA;Jake Paul|100|Boxen/YouTube;Maria Sharapova|180|Tennis;Naomi Osaka|60|Tennis;Simone Biles|25|Turnen;Michael Phelps|100|Schwimmen;Thomas Müller|80|Fußball;Manuel Neuer|90|Fußball;Erling Haaland|80|Fußball;Mohamed Salah|100|Fußball;Kevin De Bruyne|100|Fußball;Wayne Rooney|160|Fußball;Gareth Bale|120|Fußball;Zinedine Zidane|120|Fußball;Ronaldinho|90|Fußball;Kaká|100|Fußball;Andrés Iniesta|120|Fußball;Robert Lewandowski|100|Fußball;Valentino Rossi|200|MotoGP;Fernando Alonso|260|Formel 1;Sebastian Vettel|140|Formel 1;Nico Rosberg|50|Formel 1;Charles Leclerc|50|Formel 1;Kimi Räikkönen|150|Formel 1;Dale Earnhardt Jr.|300|NASCAR;Alex Rodriguez|350|Baseball;Derek Jeter|200|Baseball;Peyton Manning|250|Football;Wayne Gretzky|250|Eishockey;Tony Hawk|140|Skateboard;Shaun White|60|Snowboard;Oscar De La Hoya|200|Boxen;Manny Pacquiao|200|Boxen;Wladimir Klitschko|90|Boxen;Phil Mickelson|400|Golf;Rory McIlroy|250|Golf;Jon Rahm|300|Golf;Brooks Koepka|100|Golf;Bryson DeChambeau|100|Golf;Greg Norman|400|Golf;Jack Nicklaus|320|Golf;Shohei Ohtani|200|Baseball;Aaron Rodgers|200|Football;Russell Westbrook|200|Basketball;James Harden|200|Basketball;Chris Paul|175|Basketball;Kawhi Leonard|120|Basketball;Luka Dončić|100|Basketball;Victor Wembanyama|30|Basketball;Ja Morant|50|Basketball;Kyrie Irving|120|Basketball;Carmelo Anthony|160|Basketball;Dwyane Wade|170|Basketball;Kareem Abdul-Jabbar|30|Basketball;Larry Bird|75|Basketball;Charles Barkley|60|Basketball;Grant Hill|250|Basketball;Eli Manning|150|Football;Travis Kelce|90|Football;Lamar Jackson|75|Football;Dak Prescott|150|Football;Lindsey Vonn|20|Ski;Toni Kroos|100|Fußball;Mesut Özil|100|Fußball;Sergio Ramos|80|Fußball;Gerard Piqué|80|Fußball;Paul Pogba|80|Fußball;Dennis Rodman|1|Basketball;Lennox Lewis|140|Boxen;Jamal Musiala|30|Fußball;Vinícius Júnior|60|Fußball;Jude Bellingham|40|Fußball;Lamine Yamal|15|Fußball`},
+{n:"Musiker",c:"#ffe14d",u:"Geschätztes Vermögen",f:"usd",d:`Jay-Z|2500|Rapper;Kanye West|400|Rapper;Rihanna|1400|Sängerin;Taylor Swift|1600|Sängerin;Beyoncé|760|Sängerin;Drake|250|Rapper;Dr. Dre|500|Rapper & Produzent;Eminem|250|Rapper;Kendrick Lamar|140|Rapper;Travis Scott|80|Rapper;Lil Wayne|170|Rapper;Nicki Minaj|150|Rapperin;Cardi B|80|Rapperin;Snoop Dogg|160|Rapper;50 Cent|50|Rapper;Ice Cube|160|Rapper & Schauspieler;Pharrell Williams|150|Produzent;Tyler, The Creator|50|Rapper;Post Malone|60|Sänger;J. Cole|60|Rapper;Lil Baby|20|Rapper;Future|40|Rapper;A$AP Rocky|20|Rapper;Master P|200|Rapper;Russell Simmons|340|Def-Jam-Gründer;DJ Khaled|75|DJ;Paul McCartney|1200|Beatles;Bruce Springsteen|1100|Rockmusiker;Madonna|850|Sängerin;Elton John|650|Sänger;Mick Jagger|500|Rolling Stones;Céline Dion|550|Sängerin;Bono|700|U2;Dolly Parton|450|Country;Justin Bieber|300|Sänger;Selena Gomez|1300|Sängerin & Rare Beauty;Lady Gaga|300|Sängerin;Ariana Grande|240|Sängerin;Billie Eilish|50|Sängerin;The Weeknd|300|Sänger;Bad Bunny|70|Sänger;Ed Sheeran|300|Sänger;Shakira|300|Sängerin;Jennifer Lopez|400|Sängerin & Schauspielerin;Katy Perry|340|Sängerin;Adele|220|Sängerin;Harry Styles|120|Sänger;Bruno Mars|175|Sänger;Dua Lipa|40|Sängerin;Chris Martin|160|Coldplay;Sting|550|Sänger;Ringo Starr|350|Beatles;Calvin Harris|300|DJ;David Guetta|100|DJ;Usher|180|Sänger;Chris Brown|50|Sänger;Justin Timberlake|250|Sänger;Robbie Williams|200|Sänger;Gene Simmons|400|KISS;Dave Grohl|320|Foo Fighters;Mariah Carey|320|Sängerin;Barbra Streisand|400|Sängerin;Garth Brooks|400|Country;Andrew Lloyd Webber|1200|Musical-Komponist;Diddy|400|Rapper & Unternehmer;Akon|100|Sänger;Pitbull|100|Rapper;Kylie Minogue|100|Sängerin;Lil Uzi Vert|20|Rapper;Playboi Carti|10|Rapper;21 Savage|20|Rapper;Lil Nas X|15|Rapper;Doja Cat|20|Rapperin;Megan Thee Stallion|30|Rapperin;Ice Spice|5|Rapperin;Central Cee|10|Rapper;Stormzy|20|Rapper;Timbaland|100|Produzent;Kenny Chesney|300|Country;Jon Bon Jovi|410|Bon Jovi;Paul Simon|200|Sänger;Sean Paul|20|Sänger;Wiz Khalifa|80|Rapper;Gwen Stefani|150|Sängerin;Pink|200|Sängerin;Shania Twain|400|Country;Sia|60|Sängerin;Lana Del Rey|30|Sängerin;SZA|20|Sängerin;Olivia Rodrigo|30|Sängerin;Sabrina Carpenter|20|Sängerin;Kid Cudi|40|Rapper;Pusha T|10|Rapper;Big Sean|20|Rapper;Swizz Beatz|150|Produzent;Metro Boomin|25|Produzent;Lil Jon|20|Rapper;Ludacris|30|Rapper;T.I.|50|Rapper;Busta Rhymes|30|Rapper;Missy Elliott|50|Rapperin;Queen Latifah|60|Rapperin & Schauspielerin;LL Cool J|100|Rapper & Schauspieler`},
+{n:"Stars & Promis",c:"#ff4d5e",u:"Geschätztes Vermögen",f:"usd",d:`Elon Musk|450000|Tesla & SpaceX;Jeff Bezos|230000|Amazon;Mark Zuckerberg|220000|Meta;Bill Gates|110000|Microsoft;Warren Buffett|140000|Investor;Larry Page|150000|Google;Jensen Huang|150000|Nvidia;Bernard Arnault|160000|Louis Vuitton;Larry Ellison|250000|Oracle;Steve Ballmer|120000|Microsoft;Dieter Schwarz|45000|Lidl & Kaufland;Jack Ma|25000|Alibaba;Sam Altman|2000|OpenAI;Oprah Winfrey|3000|TV-Star;Kim Kardashian|1700|Reality-Star & Skims;Kylie Jenner|700|Kylie Cosmetics;Kris Jenner|170|Managerin;Dwayne Johnson|800|Schauspieler;Tom Cruise|600|Schauspieler;Leonardo DiCaprio|300|Schauspieler;Brad Pitt|400|Schauspieler;Jennifer Aniston|320|Schauspielerin;George Clooney|500|Schauspieler;Will Smith|350|Schauspieler;Tyler Perry|1400|Filmemacher;Steven Spielberg|5000|Regisseur;George Lucas|5000|Star-Wars-Erfinder;Jerry Seinfeld|1000|Comedian;Kevin Hart|450|Comedian;Adam Sandler|440|Schauspieler;Johnny Depp|150|Schauspieler;Angelina Jolie|120|Schauspielerin;Scarlett Johansson|165|Schauspielerin;Ryan Reynolds|350|Schauspieler;Margot Robbie|60|Schauspielerin;Zendaya|20|Schauspielerin;Tom Holland|30|Schauspieler;Keanu Reeves|380|Schauspieler;Jackie Chan|400|Schauspieler;Arnold Schwarzenegger|1100|Schauspieler;Sylvester Stallone|400|Schauspieler;MrBeast|500|YouTuber;PewDiePie|40|YouTuber;Logan Paul|150|YouTuber & Wrestler;KSI|30|YouTuber;Paris Hilton|300|Unternehmerin;Martha Stewart|400|TV-Köchin;Gordon Ramsay|220|Koch;Simon Cowell|600|Jury & Produzent;Ellen DeGeneres|500|Talkshow;Howard Stern|650|Radio;Joe Rogan|200|Podcaster;David Letterman|400|Talkshow;Jay Leno|450|Talkshow;Jimmy Fallon|80|Talkshow;Heidi Klum|160|Model;Kendall Jenner|60|Model;Sofía Vergara|180|Schauspielerin;Jim Carrey|180|Schauspieler;Robert Downey Jr.|300|Schauspieler;Chris Hemsworth|130|Schauspieler;Jason Statham|90|Schauspieler;Vin Diesel|225|Schauspieler;Samuel L. Jackson|250|Schauspieler;Morgan Freeman|250|Schauspieler;Denzel Washington|300|Schauspieler;Tom Hanks|400|Schauspieler;Meryl Streep|160|Schauspielerin;Julia Roberts|250|Schauspielerin;Sandra Bullock|250|Schauspielerin;Nicole Kidman|250|Schauspielerin;Reese Witherspoon|400|Schauspielerin;Rowan Atkinson|150|Mr. Bean;Daniel Radcliffe|110|Harry Potter;Emma Watson|85|Schauspielerin;Matthew McConaughey|160|Schauspieler;Ben Affleck|150|Schauspieler;Matt Damon|170|Schauspieler;Jack Nicholson|400|Schauspieler;Harrison Ford|300|Schauspieler;Clint Eastwood|375|Schauspieler;Shah Rukh Khan|900|Bollywood;Charlie Sheen|10|Schauspieler;Jessica Alba|100|Schauspielerin;Gwyneth Paltrow|200|Schauspielerin;Kevin Costner|250|Schauspieler;Mark Wahlberg|450|Schauspieler;Eddie Murphy|200|Schauspieler;Hugh Jackman|180|Schauspieler;Chris Pratt|80|Schauspieler;Ryan Gosling|70|Schauspieler;Timothée Chalamet|25|Schauspieler;Pedro Pascal|15|Schauspieler;Khaby Lame|20|TikToker;Charli D'Amelio|30|TikTokerin;Addison Rae|15|TikTokerin;Mark Cuban|6000|Investor;Richard Branson|3000|Virgin;Michael Bloomberg|100000|Bloomberg;Phil Knight|35000|Nike-Gründer;Michael Dell|120000|Dell`},
+{n:"Google-Suchen",c:"#4da3ff",u:"Google-Suchen pro Monat (weltweit, grob geschätzt)",f:"search",d:`YouTube|1200|Website;Facebook|700|Website;Google|500|Suchmaschine;WhatsApp|300|App;Amazon|400|Shop;Gmail|300|E-Mail;Netflix|200|Streaming;Wetter|400|Weather/Wetter;Übersetzer|300|Translate;Instagram|250|App;ChatGPT|400|KI;TikTok|150|App;Twitter / X|80|Website;Wikipedia|60|Website;Roblox|80|Spiel;Minecraft|50|Spiel;Fortnite|30|Spiel;Spotify|40|Musik;Pinterest|40|Website;Reddit|60|Website;LinkedIn|50|Website;Outlook|80|E-Mail;Yahoo|100|Website;eBay|80|Shop;Walmart|60|Shop;Hotmail|50|E-Mail;Twitch|25|Streaming;Discord|20|App;Zoom|25|App;PayPal|30|Bezahlen;Taschenrechner|60|Calculator;Premier League|15|Fußball;Champions League|12|Fußball;NBA|25|Basketball;NFL|20|Football;Real Madrid|8|Fußballverein;FC Barcelona|7|Fußballverein;FC Bayern München|3|Fußballverein;Cristiano Ronaldo|8|Fußballer;Lionel Messi|7|Fußballer;Taylor Swift|10|Sängerin;Kanye West|3|Rapper;Drake|4|Rapper;Kendrick Lamar|3|Rapper;Travis Scott|2|Rapper;Elon Musk|6|Unternehmer;Bitcoin|20|Krypto;Ethereum|3|Krypto;Dogecoin|2|Krypto;Goldpreis|5|Finanzen;iPhone|15|Handy;Samsung|15|Marke;PlayStation 5|6|Konsole;GTA 6|5|Spiel;Pizza|15|Essen;Restaurants in der Nähe|30|Suche;Sushi|3|Essen;Döner|1|Essen;McDonald's|15|Fast Food;Starbucks|6|Café;Coca-Cola|2|Getränk;Nike|15|Marke;Adidas|8|Marke;Gucci|5|Mode;Louis Vuitton|4|Mode;Rolex|4|Uhren;Tesla|8|Auto;BMW|6|Auto;Ferrari|4|Auto;Lamborghini|3|Auto;Bugatti|1.5|Auto;Dubai|6|Stadt;New York|8|Stadt;Paris|6|Stadt;London|5|Stadt;Berlin|2|Stadt;Mallorca|1.5|Insel;Reutlingen|0.1|Stadt;Stranger Things|4|Serie;Squid Game|3|Serie;Game of Thrones|2|Serie;One Piece|6|Anime;Naruto|3|Anime;Pokémon|10|Spiel/Serie;Lego|6|Spielzeug;Harry Potter|5|Filme;Marvel|4|Filme;Spider-Man|4|Superheld;Batman|3|Superheld;Disney+|15|Streaming;Barbie|4|Puppe/Film;SpongeBob|2|Serie;Titanic|1.5|Film/Schiff;Mona Lisa|0.8|Gemälde;Eiffelturm|1.2|Wahrzeichen;Mount Everest|1|Berg;Mars|2|Planet;Yoga|8|Sport;Kreatin|3|Supplement;Protein|4|Ernährung;Nvidia|8|Firma;Apple|15|Firma;Microsoft|10|Firma;Excel|25|Programm;Canva|40|Design;Photoshop|6|Programm;Duolingo|10|App;Uber|15|App;Airbnb|15|Reisen;Booking.com|20|Reisen;Shein|25|Shop;Temu|30|Shop;Zara|10|Mode;H&M|8|Mode;IKEA|15|Möbel;Lidl|8|Supermarkt;Aldi|10|Supermarkt;Weltmeisterschaft|6|Fußball;Olympische Spiele|5|Sport;Formel 1|8|Motorsport;Max Verstappen|2|Rennfahrer;Lewis Hamilton|2|Rennfahrer;Mr Beast|3|YouTuber;Kim Kardashian|3|Promi;Rihanna|3|Sängerin;Bad Bunny|4|Sänger;Eminem|3|Rapper;Michael Jackson|4|Sänger;Shrek|2|Film;Minions|1|Film;Valorant|8|Spiel;League of Legends|8|Spiel;Call of Duty|6|Spiel;FIFA / EA FC|8|Spiel;Clash Royale|3|Spiel;Brawl Stars|5|Spiel;Among Us|2|Spiel;Wordle|30|Rätsel;Solitär|10|Spiel;Horoskop|10|Esoterik;Vollmond|2|Mond;Bitcoin-Kurs|8|Finanzen;Ozempic|4|Medikament;Nasdaq|3|Börse;Gold|6|Rohstoff`},
+{n:"Autopreise",c:"#b47bff",u:"Ungefährer Neupreis in Deutschland",f:"eur",d:`Dacia Sandero|12500|Kleinwagen;Fiat Panda|15000|Kleinwagen;VW Polo|21000|Kleinwagen;VW Golf|28000|Kompakt;VW ID.3|33000|Elektro;VW Tiguan|38000|SUV;VW Touareg|75000|SUV;Tesla Model 3|40000|Elektro;Tesla Model Y|45000|Elektro-SUV;Tesla Model S|95000|Elektro-Limousine;Tesla Model X|105000|Elektro-SUV;BMW 1er|33000|Kompakt;BMW 3er|47000|Limousine;BMW 5er|60000|Limousine;BMW 7er|110000|Luxus-Limousine;BMW X5|85000|SUV;BMW M3|95000|Sportlimousine;BMW M5|145000|Sportlimousine;Mercedes A-Klasse|37000|Kompakt;Mercedes C-Klasse|50000|Limousine;Mercedes E-Klasse|62000|Limousine;Mercedes S-Klasse|120000|Luxus-Limousine;Mercedes G-Klasse|145000|Geländewagen;Mercedes-AMG GT|135000|Sportwagen;Mercedes-Maybach S-Klasse|200000|Luxus;Audi A3|33000|Kompakt;Audi A5|44000|Limousine;Audi A6|58000|Limousine;Audi A8|105000|Luxus-Limousine;Audi Q7|80000|SUV;Audi RS6 Avant|135000|Sportkombi;Porsche 911 Carrera|125000|Sportwagen;Porsche 911 Turbo S|250000|Sportwagen;Porsche 911 GT3 RS|245000|Rennsport;Porsche Cayenne|95000|SUV;Porsche Macan|85000|SUV;Porsche Taycan|100000|Elektro;Porsche Panamera|115000|Limousine;Ferrari Roma|230000|Sportwagen;Ferrari 296 GTB|280000|Sportwagen;Ferrari SF90 Stradale|450000|Hybrid-Supersportler;Ferrari Purosangue|400000|SUV;Ferrari 12Cilindri|400000|V12-Sportwagen;Lamborghini Urus|250000|SUV;Lamborghini Temerario|320000|Supersportler;Lamborghini Revuelto|500000|V12-Supersportler;McLaren 750S|330000|Supersportler;McLaren Artura|240000|Hybrid-Sportwagen;Bugatti Chiron|3000000|Hypercar;Bugatti Tourbillon|3800000|Hypercar;Bugatti La Voiture Noire|11000000|Einzelstück;Koenigsegg Jesko|3000000|Hypercar;Pagani Huayra|3000000|Hypercar;Rolls-Royce Cullinan|380000|Luxus-SUV;Rolls-Royce Phantom|500000|Luxus-Limousine;Rolls-Royce Spectre|450000|Elektro-Coupé;Bentley Continental GT|260000|Grand Tourer;Bentley Bentayga|230000|Luxus-SUV;Aston Martin DB12|240000|Grand Tourer;Aston Martin Valkyrie|3500000|Hypercar;Range Rover|130000|Luxus-SUV;Range Rover Sport|100000|SUV;Land Rover Defender|70000|Geländewagen;Toyota Yaris|22000|Kleinwagen;Toyota Corolla|30000|Kompakt;Toyota GR Yaris|50000|Rallye-Kleinwagen;Toyota Supra|65000|Sportwagen;Toyota Land Cruiser|75000|Geländewagen;Skoda Fabia|20000|Kleinwagen;Skoda Octavia|32000|Kompakt;Kia Picanto|15000|Kleinstwagen;Kia EV6|45000|Elektro;Hyundai i10|16000|Kleinstwagen;Hyundai Ioniq 5|45000|Elektro;Mini Cooper|30000|Kleinwagen;Fiat 500|18000|Kleinwagen;Opel Corsa|22000|Kleinwagen;Ford Mustang|60000|Muscle Car;Ford Ranger Raptor|75000|Pick-up;Jeep Wrangler|65000|Geländewagen;Dacia Duster|20000|SUV;Renault Clio|19000|Kleinwagen;Peugeot 208|22000|Kleinwagen;Citroën C3|18000|Kleinwagen;BYD Dolphin|33000|Elektro;Cupra Formentor|38000|SUV;Volvo XC90|85000|SUV;Alfa Romeo Giulia|50000|Limousine;Maserati MC20|260000|Supersportler;Lotus Emira|100000|Sportwagen;Mercedes-AMG One|2700000|Hypercar (Neupreis);Ferrari LaFerrari|1200000|Hypercar (Neupreis);Porsche 918 Spyder|770000|Hypercar (Neupreis);McLaren P1|1000000|Hypercar (Neupreis);Rimac Nevera|2100000|Elektro-Hypercar;Gordon Murray T.50|3000000|Hypercar;Smart #1|40000|Elektro;VW ID. Buzz|60000|Elektro-Bus;BMW i7|115000|Elektro-Limousine;BMW X7|100000|SUV;Mercedes EQS|110000|Elektro-Limousine;Audi e-tron GT|105000|Elektro;Porsche 911 Dakar|225000|Sportwagen;Lamborghini Huracán STO|330000|Supersportler;Ferrari F80|3600000|Hypercar;Bentley Flying Spur|240000|Luxus-Limousine;Lexus LC 500|110000|Coupé;Nissan GT-R|120000|Sportwagen;Honda Civic Type R|55000|Sportkompakt;VW Golf R|58000|Sportkompakt;VW Up!|15000|Kleinstwagen;Dacia Spring|17000|Elektro-Kleinstwagen`}
+];
+CATS.forEach(c=>{c.items=c.d.split(";").map(s=>{const [n,v,i]=s.split("|");return{n,v:+v,i}}).filter(x=>!/nicht zählen/.test(x.i))});
+
+const $=id=>document.getElementById(id);
+const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const de=(n,d=0)=>n.toLocaleString("de-DE",{maximumFractionDigits:d});
+function fmt(f,v){if(f==="eur")return de(Math.round(v))+" €";
+ if(f==="usd")return v>=1000?de(v/1000,v>=10000?0:1)+" Mrd $":de(v,v<10?1:0)+" Mio $";
+ return v>=1000?de(v/1000,1)+" Mrd":v>=1?de(v,v<10?1:0)+" Mio":de(v*1000)+" Tsd"}
+
+const store={get(){try{return JSON.parse(localStorage.getItem("hl_seen")||"{}")}catch(e){return{}}},set(v){try{localStorage.setItem("hl_seen",JSON.stringify(v))}catch(e){}}};
+let seen=store.get();
+function pick(ci,not){const c=CATS[ci];let s=seen[ci]||[];let pool=c.items.filter(x=>!s.includes(x.n)&&!not.some(o=>o.n===x.n));
+ if(pool.length<2){s=[];pool=c.items.filter(x=>!not.some(o=>o.n===x.n))}
+ let best=null;for(let t=0;t<25;t++){const x=pool[Math.floor(Math.random()*pool.length)];if(!not.length||Math.abs(x.v-not[not.length-1].v)/Math.max(x.v,not[not.length-1].v)>0.08){best=x;break}best=x}
+ s.push(best.n);seen[ci]=s;store.set(seen);return best}
+
+let S={names:["",""],score:[0,0],goal:20,round:0,cat:0,order:[0,1],step:0,rot:0,a:null,b:null,streak:0,used:[]};
+const show=id=>{document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("on",s.id===id));$("sb").hidden=id==="s-setup";window.scrollTo(0,0)};
+function upd(active){[0,1].forEach(i=>{const p=$("p"+i);p.querySelector("span").textContent=S.names[i];p.querySelector("b").textContent=S.score[i];p.querySelector("i").style.width=Math.min(100,S.score[i]/S.goal*100)+"%";p.classList.toggle("act",active===i)})}
+
+(function(){const n=CATS.length,seg=360/n;let h="";CATS.forEach((c,i)=>{const a0=(i*seg-90)*Math.PI/180,a1=((i+1)*seg-90)*Math.PI/180,r=100;
+ h+=`<path d="M0 0L${r*Math.cos(a0)} ${r*Math.sin(a0)}A${r} ${r} 0 0 1 ${r*Math.cos(a1)} ${r*Math.sin(a1)}Z" fill="${c.c}" stroke="#0d0d10" stroke-width="2"/>`;
+ h+=`<text transform="rotate(${i*seg+seg/2}) translate(0 -60) rotate(90)" text-anchor="middle" dominant-baseline="middle" font-size="10.5" font-weight="800" fill="#111" font-family="Archivo,sans-serif">${esc(c.n)}</text>`});
+ h+=`<circle r="15" fill="#0d0d10" stroke="#f5f5f0" stroke-width="3"/>`;$("wheel").innerHTML=h})();
+
+document.querySelectorAll("#goals button").forEach(b=>b.onclick=()=>{document.querySelectorAll("#goals button").forEach(x=>x.classList.remove("sel"));b.classList.add("sel");S.goal=+b.dataset.g});
+try{const n=JSON.parse(localStorage.getItem("hl_names")||"[]");if(n[0])$("n1").value=n[0];if(n[1])$("n2").value=n[1]}catch(e){}
+$("start").onclick=()=>{S.names=[$("n1").value.trim()||"Spieler 1",$("n2").value.trim()||"Spieler 2"];try{localStorage.setItem("hl_names",JSON.stringify(S.names))}catch(e){}newGame()};
+function newGame(){S.score=[0,0];S.round=0;nextRound()}
+function nextRound(){S.round++;S.order=S.round%2?[0,1]:[1,0];S.step=0;$("roundlbl").textContent="Runde "+S.round+" · Ziel: "+S.goal+" Punkte";$("catname").innerHTML="&nbsp;";$("spin").hidden=false;$("toTurn").hidden=true;upd(-1);show("s-spin")}
+$("spin").onclick=()=>{$("spin").hidden=true;const n=CATS.length,seg=360/n,i=Math.floor(Math.random()*n);S.cat=i;
+ const target=360-(i*seg+seg/2)+(Math.random()-.5)*seg*.6;S.rot+=1800+((target-S.rot%360)+360)%360;$("wheel").style.transform=`rotate(${S.rot}deg)`;
+ setTimeout(()=>{$("catname").textContent=CATS[i].n;$("catname").style.color=CATS[i].c;$("toTurn").hidden=false},matchMedia("(prefers-reduced-motion:reduce)").matches?50:4100)};
+$("toTurn").onclick=hand;
+function hand(){const p=S.order[S.step];upd(p);$("handName").textContent=S.names[p];$("handCat").textContent=CATS[S.cat].n;show("s-hand")}
+$("go").onclick=()=>{S.streak=0;S.used=[];S.a=pick(S.cat,[]);S.used.push(S.a);S.b=pick(S.cat,S.used);S.used.push(S.b);render();show("s-play")};
+function card(id,x,showVal){const el=$(id);el.className="item";el.querySelector(".nm").textContent=x.n;el.querySelector(".inf").textContent=x.i;const v=el.querySelector(".val");v.textContent=showVal?fmt(CATS[S.cat].f,x.v):"?";v.classList.toggle("hid",!showVal)}
+function render(){card("A",S.a,true);card("B",S.b,false);$("unit").textContent=CATS[S.cat].u;$("streak").innerHTML=`${esc(S.names[S.order[S.step]])} · Serie <b>${S.streak}</b>`;$("btns").hidden=false;$("cont").hidden=true}
+function count(el,to,f,done){const t0=performance.now(),dur=matchMedia("(prefers-reduced-motion:reduce)").matches?1:900;
+ (function tick(t){const k=Math.min(1,(t-t0)/dur),e=1-Math.pow(1-k,3);el.textContent=fmt(f,to*e);if(k<1)requestAnimationFrame(tick);else{el.textContent=fmt(f,to);done()}})(t0)}
+let ok=false;
+function guess(higher){$("btns").hidden=true;const v=$("B").querySelector(".val");v.classList.remove("hid");
+ count(v,S.b.v,CATS[S.cat].f,()=>{ok=S.b.v===S.a.v||(higher?S.b.v>S.a.v:S.b.v<S.a.v);$("B").classList.add(ok?"ok":"no");
+  if(ok){S.streak++;S.score[S.order[S.step]]++;upd(S.order[S.step])}
+  $("streak").innerHTML=ok?`Richtig! Serie <b>${S.streak}</b>`:`Daneben – Serie endet bei <b>${S.streak}</b>`;
+  $("cont").textContent=ok?"Nächste Karte":"Weiter";$("cont").hidden=false})}
+$("hi").onclick=()=>guess(true);$("lo").onclick=()=>guess(false);
+$("cont").onclick=()=>{if(ok){S.a=S.b;S.b=pick(S.cat,S.used.slice(-12).concat([S.a]));S.used.push(S.b);render();return}
+ const p=S.order[S.step];$("endWho").textContent=S.names[p]+" · "+CATS[S.cat].n;$("endPts").textContent="+"+S.streak;
+ $("endMsg").textContent=S.streak>=8?"Was für eine Serie!":S.streak>=4?"Starke Runde.":S.streak?"Immerhin was.":"Direkt erwischt.";show("s-end")};
+$("endNext").onclick=()=>{S.step++;if(S.step<2)return hand();
+ const [a,b]=S.score;if((a>=S.goal||b>=S.goal)&&a!==b){const w=a>b?0:1;$("winName").textContent=S.names[w];$("winScore").textContent=`${S.names[0]} ${a} : ${b} ${S.names[1]}`;upd(w);show("s-win")}else nextRound()};
+$("again").onclick=newGame;$("newNames").onclick=()=>show("s-setup");
+}
+</script>
+</body>
+</html>
