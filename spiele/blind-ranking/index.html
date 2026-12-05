@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Blind Ranking 1–8</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Manrope:wght@400;600;800&display=swap">
+<style>
+/* Layout: draw a category card, then one big "current item" card above six fixed rank slots */
+:root{
+  --bg:#1c1412; --panel:#2a1e1a; --line:#46332c; --fg:#f6ece0; --muted:#b9a596;
+  --card:#f3e6d3; --ink:#24170f; --accent:#ff5a36; --gold:#ffc24b;
+  --display:"Archivo Black", Impact, "Arial Black", sans-serif;
+  --body:"Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme:dark;
+}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--body);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:max(18px,env(safe-area-inset-top,0px)) max(18px,env(safe-area-inset-bottom,0px));box-sizing:border-box;min-height:100%}
+[hidden]{display:none!important}
+.wrap{max-width:620px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+h1{font-family:var(--display);font-weight:400;font-size:clamp(28px,7vw,42px);margin:0;line-height:1;letter-spacing:-.01em}
+h1 span{color:var(--accent)}
+.sub{color:var(--muted);font-size:14px;margin:6px 0 0;line-height:1.5;max-width:52ch}
+.label{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);font-weight:800}
+button{font:inherit;font-weight:800;border:0;border-radius:12px;padding:13px 22px;cursor:pointer;font-size:15px}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.primary{background:var(--accent);color:#1c1412}
+.ghost{background:transparent;color:var(--fg);border:1px solid var(--line)}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+
+.cats{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.catBtn{background:var(--panel);color:var(--fg);border:1px solid var(--line);text-align:left;padding:14px;border-radius:12px;display:flex;flex-direction:column;gap:4px}
+.catBtn b{font-family:var(--display);font-weight:400;font-size:17px}
+.catBtn span{font-size:12px;color:var(--muted);font-weight:600}
+.catBtn:hover{border-color:var(--accent)}
+
+.wheelBox{position:relative;width:min(330px,84vw);aspect-ratio:1;max-width:100%;margin:8px auto 0}
+.wheel{width:100%;height:100%;transition:transform 4.2s cubic-bezier(.12,.75,.12,1)}
+.pointer{position:absolute;top:-6px;left:50%;transform:translateX(-50%);border-left:16px solid transparent;border-right:16px solid transparent;border-top:28px solid var(--fg);filter:drop-shadow(0 2px 3px rgba(0,0,0,.5));z-index:2}
+.hub{position:absolute;inset:50% auto auto 50%;width:50px;height:50px;transform:translate(-50%,-50%);border-radius:50%;background:var(--bg);border:4px solid var(--card)}
+.center{display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center}
+.result{font-family:var(--display);font-size:24px;min-height:1.3em}
+.result small{display:block;font-family:var(--body);font-size:14px;color:var(--muted);font-weight:600;margin-top:4px}
+@media (prefers-reduced-motion:reduce){.wheel{transition-duration:.01s}}
+.goal{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);font-weight:800;text-align:center;margin-bottom:-8px}
+.board{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.p0{--pc:#ff7a59}.p1{--pc:#4fd1c5}
+.pl{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px;min-width:0}
+.pl .pn{font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pl .ps{font-family:var(--display);font-size:22px;color:var(--pc);font-variant-numeric:tabular-nums}
+.pl.act{border-color:var(--pc);box-shadow:0 0 0 2px var(--pc) inset}
+.label.tc{color:var(--pc)}
+.names{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.names label{display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.names input{font:inherit;font-size:16px;font-weight:600;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-transform:none;letter-spacing:0}
+.names input:focus-visible{outline:3px solid var(--gold);outline-offset:1px}
+.victory{border-color:var(--pc);text-align:center;align-items:center}
+.vname{font-family:var(--display);font-size:clamp(28px,8vw,44px);color:var(--pc);line-height:1.05}
+.vscore{font-family:var(--display);font-size:56px;font-variant-numeric:tabular-nums}
+.handoff{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:28px 22px;display:flex;flex-direction:column;gap:10px}
+.tbl{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
+th.pn{color:var(--pc);font-size:13px;letter-spacing:.04em;text-transform:none}
+th.c{text-align:center}
+td{padding:10px;border-bottom:1px solid var(--line)}
+td.rk{font-family:var(--display);color:var(--gold);width:28px}
+td.nm{font-weight:800}
+.tg{display:inline-block;margin-left:8px;font-size:10px;letter-spacing:.12em;text-transform:uppercase;padding:2px 6px;border-radius:4px;vertical-align:2px}
+.tg.t-legend{background:var(--gold);color:var(--ink)}
+.tg.t-banger{background:var(--accent);color:var(--ink)}
+.tg.t-aight{background:#5fb7a6;color:var(--ink)}
+.tg.t-meh{background:var(--line);color:var(--fg)}
+.tg.t-stink{background:#7d8a2e;color:#f6ece0}
+td.pp{text-align:center;font-variant-numeric:tabular-nums;white-space:nowrap}
+td.pp span{font-weight:800;color:var(--pc)}
+td.pp small{color:var(--muted);margin-left:6px}
+tfoot td{border-bottom:0;font-weight:800}
+td.tot{font-family:var(--display);font-size:22px;color:var(--pc);text-align:center}
+.head{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;flex-wrap:wrap}
+.cat{font-family:var(--display);font-size:clamp(20px,5vw,26px);line-height:1.05}
+.count{font-variant-numeric:tabular-nums;color:var(--muted);font-weight:800;font-size:14px}
+.current{background:var(--card);color:var(--ink);border-radius:16px;padding:20px 22px;min-height:118px;display:flex;flex-direction:column;justify-content:center;gap:6px;
+  box-shadow:0 10px 0 -4px #d9c6ad,0 10px 24px rgba(0,0,0,.4);transform-origin:50% 100%}
+.current .item{font-family:var(--display);font-size:clamp(24px,6.5vw,34px);line-height:1.05;overflow-wrap:anywhere}
+.current .meta{font-size:14px;font-weight:600;color:#6b5646}
+.current .label{color:#8a7260}
+@media (prefers-reduced-motion:no-preference){.current.pop{animation:pop .35s cubic-bezier(.2,.9,.3,1.3)}}
+@keyframes pop{from{transform:translateY(14px) rotate(-2deg);opacity:0}to{transform:none;opacity:1}}
+.hint{font-size:13px;color:var(--muted);margin:0}
+
+.slots{display:grid;gap:6px;margin:0;padding:0;list-style:none}
+.slot{display:grid;grid-template-columns:52px 1fr;align-items:stretch;border-radius:12px;overflow:hidden;border:1px dashed var(--line);background:transparent;padding:0;text-align:left;color:var(--fg);width:100%}
+.slot .n{font-family:var(--display);font-size:22px;display:flex;align-items:center;justify-content:center;background:var(--panel);color:var(--muted)}
+.slot .v{padding:9px 14px;display:flex;flex-direction:column;justify-content:center;min-height:30px;min-width:0}
+.slot .v b{font-weight:800;font-size:15px;overflow-wrap:anywhere}
+.slot .v small{color:var(--muted);font-size:12px}
+.slot.free{cursor:pointer}
+.slot.free:hover,.slot.free:focus-visible{border-color:var(--accent);border-style:solid}
+.slot.free:hover .n{color:var(--accent)}
+.slot.filled{border-style:solid;border-color:var(--line);background:var(--panel);cursor:default}
+.slot.filled .n{background:var(--line);color:var(--fg)}
+.slot.r1 .n{background:var(--gold);color:var(--ink)}
+@media (prefers-reduced-motion:no-preference){.slot.fresh{animation:flash .6s ease}}
+@keyframes flash{from{background:#4a2c22}to{background:var(--panel)}}
+.done{font-family:var(--display);font-size:clamp(22px,6vw,30px);line-height:1.1}
+.toast{font-size:13px;color:var(--gold);min-height:1.2em;margin:0;white-space:pre-line;user-select:text}
+.back{color:var(--muted);font-size:13px;text-decoration:none;font-weight:600}
+</style>
+</head>
+<body>
+<div class="wrap"><a class="back" href="../../">← Alle Spiele</a></div>
+<div class="wrap" id="app"></div>
+
+<script>
+// [Name, Zusatz, Konsens-Wert] – höherer Wert = weiter oben im Konsens-Ranking
+// Jede Kategorie: Stufen Legendär, Banger, Aight, Meh, Stinkig. "Name|Zusatz"
+const CATS=[
+ {name:"Hip-Hop-Alben",d:"Welche Platte ist die beste?",t:[
+  ["To Pimp a Butterfly|Kendrick Lamar, 2015","My Beautiful Dark Twisted Fantasy|Kanye West, 2010","good kid, m.A.A.d city|Kendrick Lamar, 2012","Illmatic|Nas, 1994","Ready to Die|The Notorious B.I.G., 1994","The Marshall Mathers LP|Eminem, 2000","The College Dropout|Kanye West, 2004","Blonde|Frank Ocean, 2016","The Blueprint|JAY-Z, 2001","Aquemini|OutKast, 1998","The Chronic|Dr. Dre, 1992","Enter the Wu-Tang (36 Chambers)|Wu-Tang Clan, 1993","The Miseducation of Lauryn Hill|Lauryn Hill, 1998","It Takes a Nation of Millions to Hold Us Back|Public Enemy, 1988","The Low End Theory|A Tribe Called Quest, 1991","Reasonable Doubt|JAY-Z, 1996","All Eyez on Me|2Pac, 1996","Madvillainy|Madvillain, 2004","Doggystyle|Snoop Dogg, 1993","Late Registration|Kanye West, 2005","The Slim Shady LP|Eminem, 1999","Stankonia|OutKast, 2000","Paid in Full|Eric B. & Rakim, 1987","Me Against the World|2Pac, 1995"],
+  ["DAMN.|Kendrick Lamar, 2017","Graduation|Kanye West, 2007","channel ORANGE|Frank Ocean, 2012","Take Care|Drake, 2011","IGOR|Tyler, The Creator, 2019","Flower Boy|Tyler, The Creator, 2017","ASTROWORLD|Travis Scott, 2018","2014 Forest Hills Drive|J. Cole, 2014","Swimming|Mac Miller, 2018","Get Rich or Die Tryin'|50 Cent, 2003","Tha Carter III|Lil Wayne, 2008","Yeezus|Kanye West, 2013","The Eminem Show|Eminem, 2002","2001|Dr. Dre, 1999","Life After Death|The Notorious B.I.G., 1997","Food & Liquor|Lupe Fiasco, 2006","Section.80|Kendrick Lamar, 2011","Man on the Moon: The End of Day|Kid Cudi, 2009","Nothing Was the Same|Drake, 2013","808s & Heartbreak|Kanye West, 2008","Watch the Throne|JAY-Z & Kanye West, 2011","Kids See Ghosts|Kids See Ghosts, 2018","Run the Jewels 2|Run the Jewels, 2014","Atrocity Exhibition|Danny Brown, 2016","Because the Internet|Childish Gambino, 2013","MM..FOOD|MF DOOM, 2004","Acid Rap|Chance the Rapper, 2013","Coloring Book|Chance the Rapper, 2016"],
+  ["Whole Lotta Red|Playboi Carti, 2020","LONG.LIVE.A$AP|A$AP Rocky, 2013","UTOPIA|Travis Scott, 2023","Rodeo|Travis Scott, 2015","DS2|Future, 2015","Savage Mode II|21 Savage & Metro Boomin, 2020","Eternal Atake|Lil Uzi Vert, 2020","CALL ME IF YOU GET LOST|Tyler, The Creator, 2021","Mr. Morale & The Big Steppers|Kendrick Lamar, 2022","Circles|Mac Miller, 2020","Die Lit|Playboi Carti, 2018","Birds in the Trap Sing McKnight|Travis Scott, 2016","If You're Reading This It's Too Late|Drake, 2015","Views|Drake, 2016","Heroes & Villains|Metro Boomin, 2022","Her Loss|Drake & 21 Savage, 2022","GNX|Kendrick Lamar, 2024","The Melodic Blue|Baby Keem, 2021","Luv Is Rage 2|Lil Uzi Vert, 2017","Born Sinner|J. Cole, 2013","Cherry Bomb|Tyler, The Creator, 2015","AT.LONG.LAST.A$AP|A$AP Rocky, 2015","Culture|Migos, 2017","Big Fish Theory|Vince Staples, 2017"],
+  ["Scorpion|Drake, 2018","KOD|J. Cole, 2018","Testing|A$AP Rocky, 2018","Jesus Is King|Kanye West, 2019","Certified Lover Boy|Drake, 2021","Vultures 1|¥$, 2024","Honestly, Nevermind|Drake, 2022","Music to Be Murdered By|Eminem, 2020","ye|Kanye West, 2018","Kamikaze|Eminem, 2018","Kingdom Come|JAY-Z, 2006","Donda|Kanye West, 2021","Culture III|Migos, 2021","Magna Carta Holy Grail|JAY-Z, 2013","Relapse|Eminem, 2009","Encore|Eminem, 2004","For All the Dogs|Drake, 2023","Tha Carter V|Lil Wayne, 2018","I Am Not a Human Being II|Lil Wayne, 2013","Pink Tape|Lil Uzi Vert, 2023","Pluto x Baby Pluto|Future & Lil Uzi Vert, 2020","Confessions of a Dangerous Mind|Logic, 2019"],
+  ["Revival|Eminem, 2017","Harverd Dropout|Lil Pump, 2019","Supermarket|Logic, 2019","TattleTales|6ix9ine, 2020","Hotel Diablo|Machine Gun Kelly, 2019","Vultures 2|¥$, 2024","To the Extreme|Vanilla Ice, 1990","Rebirth|Lil Wayne, 2010","Lil Pump|Lil Pump, 2017","Dummy Boy|6ix9ine, 2018","In My Defense|Iggy Azalea, 2019","Total Xanarchy|Lil Xan, 2018","Day69|6ix9ine, 2018","Tickets to My Downfall|Machine Gun Kelly, 2020","Climate Change|Pitbull, 2017","Neon Icon|Riff Raff, 2014","The Big Day|Chance the Rapper, 2019","Wild Ones|Flo Rida, 2012","Asleep in the Bread Aisle|Asher Roth, 2009","Professional Rapper|Lil Dicky, 2015"]]},
+ {name:"Live-Acts",d:"Wer liefert die beste Show?",t:[
+  ["Travis Scott","Kendrick Lamar","Kanye West","Eminem","Tyler, The Creator","JAY-Z","Drake","Playboi Carti","Dr. Dre & Snoop Dogg","OutKast|Reunion","Childish Gambino","Lauryn Hill","Frank Ocean"],
+  ["A$AP Rocky","J. Cole","Lil Uzi Vert","Future","21 Savage","Denzel Curry","Baby Keem","Snoop Dogg","50 Cent","Lil Wayne","Nicki Minaj","Kid Cudi","Run the Jewels","JPEGMAFIA","Danny Brown","Busta Rhymes","Wu-Tang Clan","Cypress Hill","Missy Elliott","Megan Thee Stallion","Doja Cat","Earl Sweatshirt"],
+  ["Don Toliver","Metro Boomin|DJ-Set","Gunna","Lil Baby","Rae Sremmurd","Lil Yachty","Ski Mask the Slump God","Ken Carson","Waka Flocka Flame","Destroy Lonely","Lil Durk","Polo G","Roddy Ricch","Jack Harlow","Lil Nas X","Post Malone","Trippie Redd","Offset","Quavo","Young Thug","Rico Nasty","Ice Spice","Central Cee","Skepta","Lil Tecca"],
+  ["Tyga","Flo Rida","G-Eazy","Pitbull","Machine Gun Kelly","Iggy Azalea","Lil Dicky","Sean Paul","Yung Gravy","Russ","NF","Macklemore","Black Eyed Peas","Riff Raff","Hoodie Allen","Bhad Bhabie","DJ Khaled","Lil Mosey","NAV","Wiz Khalifa"],
+  ["6ix9ine","Lil Pump","Soulja Boy","Vanilla Ice","Lil Xan","Karaoke-Typ mit Bluetooth-Box","Rapper, der nur Playback läuft","KI-Rapper als Hologramm","Der DJ von der Firmenfeier","Dein Onkel mit Mikrofon","Crazy Frog|live","Schlager-DJ, aus Versehen gebucht","Rap-AG der Volkshochschule","Bürgermeister mit Freestyle","Influencer, der nur Selfies macht","Zauberer statt Rapper","Alleinunterhalter mit Keyboard","Dein Nachbar mit Megafon","Der Typ, der „nur kurz“ sein Mixtape spielt","Hologramm mit Ladeproblemen"]]},
+ {name:"Reiseziele",d:"Wo ist es am schönsten?",t:[
+  ["Tokio|Japan","New York|USA","Malediven","Bali|Indonesien","Amalfiküste|Italien","Santorini|Griechenland","Kyoto|Japan","Bora Bora|Französisch-Polynesien","Rio de Janeiro|Brasilien","Machu Picchu|Peru","Seychellen","Hawaii|USA","Kapstadt|Südafrika","Grand Canyon|USA","Patagonien|Argentinien & Chile","Dolomiten|Italien","Neuseeland","Mauritius","Zermatt|Schweiz","Island"],
+  ["Bangkok|Thailand","Dubai|VAE","Miami|USA","Mykonos|Griechenland","Lissabon|Portugal","Los Angeles|USA","Barcelona|Spanien","Rom|Italien","Paris|Frankreich","Sydney|Australien","Cinque Terre|Italien","Kreta|Griechenland","Phuket|Thailand","Singapur","Seoul|Südkorea","Hongkong","Mexiko-Stadt|Mexiko","Tulum|Mexiko","Sardinien|Italien","Nizza|Frankreich","Florenz|Italien","Venedig|Italien","Havanna|Kuba","Bergen|Norwegen"],
+  ["Marrakesch|Marokko","Prag|Tschechien","Gardasee|Italien","Mallorca|Spanien","Split|Kroatien","Istanbul|Türkei","Amsterdam|Niederlande","Budapest|Ungarn","Wien|Österreich","Kopenhagen|Dänemark","London|England","Berlin","München","Krakau|Polen","Antalya|Türkei","Hurghada|Ägypten","Gran Canaria|Spanien","Teneriffa|Spanien","Malta","Porto|Portugal","Edinburgh|Schottland","Dubrovnik|Kroatien"],
+  ["Ostsee bei 14 Grad","Benidorm|Spanien","Sauerland im Nebel","Center Parcs im November","Kreuzfahrt mit 3000 Rentnern","Las Vegas im August","Disneyland im Dauerregen","Kurort mit Wassergymnastik","Hotel an der Hauptstraße","Freizeitpark mit 2 Stunden Wartezeit","Städtetrip nur mit Museen","Busreise mit Kaffeefahrt","Ferienwohnung ohne WLAN","Nordsee bei Windstärke 8","Skiurlaub ohne Schnee","Heide im Nieselregen","Wellnesshotel mit Kinderdisco","Flughafenhotel in Frankfurt","Pauschalhotel mit Buffet-Schlacht","Tagesausflug zum Outlet-Center"],
+  ["Raststätte an der A8","Industriegebiet bei Regen","Autobahnmotel","Ballermann im November","Campingplatz neben der Kläranlage","14 Stunden im Flughafen-Wartebereich","Zelt im Hagelsturm","Baumarkt-Parkplatz","Jugendherberge mit Schimmel","Hotel neben der Baustelle","Fähre bei Sturm","Ferienhaus mit Bettwanzen","Strand voller Quallen","Mückenplage am See","Bahnhof um 3 Uhr nachts","6x Umsteigen im Regionalzug","Wohnmobil mit kaputtem Klo","Dauerstau am Brenner","Hotelzimmer mit Blick auf Mülltonnen","Kaffeefahrt mit Heizdecken-Verkauf"]]},
+ {name:"Rapper",d:"Wer ist der Größte?",t:[
+  ["The Notorious B.I.G.","2Pac","Eminem","JAY-Z","Kendrick Lamar","Nas","Kanye West","André 3000","Lil Wayne","Dr. Dre","Snoop Dogg","Rakim","Ice Cube","Lauryn Hill","MF DOOM","Drake","KRS-One","Missy Elliott"],
+  ["J. Cole","50 Cent","Nicki Minaj","DMX","Busta Rhymes","Method Man","Ghostface Killah","Big Pun","Mos Def","Common","Lupe Fiasco","Pusha T","Big Boi","Q-Tip","Black Thought","Scarface","T.I.","Kid Cudi","Tyler, The Creator","Travis Scott","Future","A$AP Rocky","Mac Miller","Childish Gambino","Joey Bada$$"],
+  ["Eazy-E","Playboi Carti","Lil Uzi Vert","21 Savage","Lil Baby","Logic","Gunna","Young Thug","Lil Durk","Denzel Curry","Danny Brown","JPEGMAFIA","Vince Staples","Baby Keem","Earl Sweatshirt","Freddie Gibbs","Meek Mill","Rick Ross","Megan Thee Stallion","Cardi B","Doja Cat","Jack Harlow","Central Cee","Chance the Rapper","Quavo","Offset","Polo G"],
+  ["Wiz Khalifa","MC Hammer","Tyga","G-Eazy","Flo Rida","Iggy Azalea","Machine Gun Kelly","Pitbull","Lil Dicky","Russ","NF","Macklemore","Yung Gravy","Bhad Bhabie","DJ Khaled","Will Smith|als Rapper","Lil Mosey","Riff Raff","Asher Roth","Hoodie Allen","NAV","Lil Yachty"],
+  ["Soulja Boy","Vanilla Ice","Lil Pump","6ix9ine","Lil Xan","Dein Onkel nach drei Bier","Rapper aus der Joghurt-Werbung","Lehrer, der im Unterricht rappt","Der Kollege, der „auch rappt“","Crazy Frog","KI-Rapper ohne Seele","Der Typ mit Freestyle auf jeder Party","Bürgermeister beim Stadtfest-Rap","Werbejingle-Rapper vom Möbelhaus","Dein Fahrlehrer mit Beatbox","Opa mit Sprechgesang","Influencer mit Disstrack gegen den Ex","Weihnachtsfeier-Rapper aus der Buchhaltung","Ein Papagei, der „Yo“ sagt","Hochzeits-DJ mit eigenem Rap"]]},
+ {name:"Essen",d:"Was schmeckt am besten?",t:[
+  ["Döner vom Lieblingsladen","Pizza Napoletana","Dry-Aged Ribeye","Sushi-Omakase","Schnitzel mit Pommes","Smash Burger","Pasta Carbonara","Lasagne von Mama","Gyros mit Tzatziki","Tiramisu","Wagyu-Burger","Spaghetti Bolognese","Peking-Ente","Tonkotsu-Ramen","Butter Chicken mit Naan","Rinderroulade mit Klößen","Moussaka","Kaiserschmarrn","Tacos al Pastor","Lahmacun mit allem"],
+  ["Chicken Wings","Currywurst","Spareribs","Souvlaki","Pulled-Pork-Burger","Bibimbap","Pho","Burrito","Nachos mit Käse","Fish and Chips","Paella","Gnocchi in Salbeibutter","Shakshuka","Korean Fried Chicken","Dim Sum","Poke Bowl","Chili Cheese Fries","Flammkuchen","Schweinebraten mit Knödel","Kebab-Teller","Calzone","Croissant frisch vom Bäcker","Pastel de Nata","Baklava"],
+  ["Pad Thai","Käsespätzle","Chili con Carne","Falafel-Teller","Hähnchen mit Reis","Bratwurst im Brötchen","Pfannkuchen","Frikadellen","Toast Hawaii","Hotdog","Maultaschen","Gulasch","Würstchen mit Kartoffelsalat","Bauernfrühstück","Rührei mit Speck","Tomatensuppe","Quiche","Pizza vom Lieferdienst","Gemüsecurry","Fischbrötchen","Kartoffelpuffer mit Apfelmus","Ofenkartoffel mit Quark"],
+  ["Käsebrot","Gemüsesuppe","Nudeln mit Butter","Salat ohne Dressing","Grießbrei","Reiswaffeln","Linsensuppe","Mikrowellen-Lasagne","Tiefkühlpizza","Instant-Nudeln","Müsliriegel","Knäckebrot","Erbsen aus der Dose","Zwieback","Kantinen-Schnitzel","Gedämpfter Brokkoli","Vollkornnudeln ohne Soße","Hüttenkäse","Fertig-Kartoffelpüree","Labbriger Toast"],
+  ["Labbriges Mensa-Gemüse","Tofu ohne Gewürz","Halbgefrorene Fischstäbchen","Kalte Pommes von gestern","Leberwurst-Smoothie","Sardinen mit Ketchup","Verkochter Rosenkohl","Pizza mit Thunfisch und Ananas","Lauwarmer Kartoffelsalat vom Vortag","Matschige Banane","Milchreis mit Senf","Tankstellen-Sandwich von vorgestern","Angebrannte Nudeln","Gummiartiges Mikrowellen-Rührei","Kalter Kaffee mit Milchhaut","Burger aus dem Automaten","Wackelpudding mit Zwiebeln","Toast mit purer Mayo","Wässrige Wintertomaten","Haferbrei ohne alles"]]}
+];
+const N=8;
+const TIERS=["legend","banger","aight","meh","stink"];
+const TNAME={legend:"Legendär",banger:"Banger",aight:"Aight",meh:"Meh",stink:"Stinkig"};
+CATS.forEach(c=>{c.pool=[];c.t.forEach((list,ti)=>list.forEach(x=>{const [n,m]=x.split("|");c.pool.push([n,m||"",ti])}))});
+const tierOf=ti=>TIERS[ti];
+const WIN=150;
+let seen=new Set();
+try{seen=new Set(JSON.parse(localStorage.getItem("blindSeen"))||[])}catch(e){}
+function saveSeen(){try{localStorage.setItem("blindSeen",JSON.stringify([...seen]))}catch(e){}}
+function draw(pool,ex=[]){
+  const out=[];
+  const fresh=x=>!seen.has(x[0]);
+  if(pool.filter(fresh).length<2*N){pool.forEach(x=>seen.delete(x[0]))}
+  for(let i=0;i<N;i++){
+    const ok=[x=>fresh(x)&&!ex.includes(x),x=>!ex.includes(x),x=>true];
+    let avail=[];
+    for(const f of ok){avail=TIERS.map((_,ti)=>pool.filter(x=>x[2]===ti&&!out.includes(x)&&f(x))).filter(a=>a.length);if(avail.length)break}
+    const a=avail[Math.floor(Math.random()*avail.length)];
+    out.push(a[Math.floor(Math.random()*a.length)]);
+  }
+  out.forEach(x=>seen.add(x[0]));saveSeen();
+  return out;
+}
+const SHORT=["Alben","Live-Acts","Reiseziele","Rapper","Essen"];
+const COLORS=["#ff5a36","#ffc24b","#5fb7a6","#f3e6d3","#c86a9e"];
+const app=document.getElementById("app");
+let rot=0,cat=null,items=[],step=0,turn=0,slots=[[],[]],lastFill=-1,roundNo=0;
+let players=[{name:"Spieler 1",score:0},{name:"Spieler 2",score:0}];
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function shuffle(a){a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function board(active){return `<div class="goal">Ziel: ${WIN} Punkte</div><div class="board">${players.map((p,k)=>`<div class="pl p${k} ${active===k?"act":""}"><span class="pn">${esc(p.name)}</span><span class="ps">${p.score}</span></div>`).join("")}</div>`}
+
+function setup(){
+  app.innerHTML=`<header><h1>Blind Ranking <span>1–8</span></h1>
+   <p class="sub">2 Spieler. Das Rad wählt die Kategorie, dann rankt jeder blind seine eigenen 8 Dinge, nacheinander am selben Handy. Jede Runde ist komplett zufällig gemischt aus Legendär, Banger, Aight, Meh und Stinkig. Am Ende wird mit dem Konsens-Ranking verglichen.</p></header>
+   <div class="names"><label>Spieler 1<input id="n0" value="${esc(players[0].name)}" maxlength="16"></label><label>Spieler 2<input id="n1" value="${esc(players[1].name)}" maxlength="16"></label></div>
+   <p class="sub">Punkte pro Ding: genau richtiger Platz 3, einen daneben 2, zwei daneben 1. Gleiche Stufe zählt untereinander als gleich gut. Maximal 24 pro Runde. Wer zuerst 150 Punkte hat, gewinnt.</p>
+   <div class="row"><button class="primary" id="go">Spiel starten</button></div>`;
+  document.getElementById("go").onclick=()=>{players=[0,1].map(k=>({name:document.getElementById("n"+k).value.trim()||("Spieler "+(k+1)),score:0}));roundNo=0;home()};
+}
+function wheelSVG(){
+  const n=CATS.length,r=150,c=160;let s="";
+  CATS.forEach((k,i)=>{
+    const a0=(i*360/n-90)*Math.PI/180,a1=((i+1)*360/n-90)*Math.PI/180;
+    s+=`<path d="M${c},${c} L${c+r*Math.cos(a0)},${c+r*Math.sin(a0)} A${r},${r} 0 0 1 ${c+r*Math.cos(a1)},${c+r*Math.sin(a1)} Z" fill="${COLORS[i]}" stroke="#1c1412" stroke-width="3"/>`;
+    s+=`<text x="${c}" y="${c-r*.62}" transform="rotate(${(i+.5)*360/n} ${c} ${c})" text-anchor="middle" dominant-baseline="middle" font-family="Archivo Black, Impact, sans-serif" font-size="17" fill="#24170f">${SHORT[i]}</text>`;
+  });
+  return `<svg viewBox="0 0 320 320" class="wheel" id="wheel" style="transform:rotate(${rot}deg)"><circle cx="160" cy="160" r="157" fill="#f3e6d3"/>${s}</svg>`;
+}
+function home(){
+  app.innerHTML=`<header><h1>Blind Ranking <span>1–8</span></h1></header>${board(-1)}
+   <div class="center"><div class="label">Runde ${roundNo+1}</div><div class="wheelBox"><div class="pointer"></div>${wheelSVG()}<div class="hub"></div></div>
+   <div class="result" id="res" aria-live="polite"></div>
+   <button class="primary" id="spin">Rad drehen</button></div>`;
+  document.getElementById("spin").onclick=spin;
+}
+function spin(){
+  const b=document.getElementById("spin");b.disabled=true;
+  const n=CATS.length,i=Math.floor(Math.random()*n),seg=360/n;
+  const target=360-(i*seg+seg/2)+(Math.random()-.5)*seg*.6;
+  const cur=((rot%360)+360)%360;
+  rot+=360*5+((target-cur+360)%360);
+  document.getElementById("wheel").style.transform=`rotate(${rot}deg)`;
+  const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+  setTimeout(()=>{
+    document.getElementById("res").innerHTML=`${esc(CATS[i].name)}<small>${esc(CATS[i].d)}</small>`;
+    b.textContent="Los geht's";b.disabled=false;b.onclick=()=>start(i);b.focus();
+  },reduce?200:4300);
+}
+function start(i){cat=CATS[i];items=[draw(cat.pool)];items[1]=draw(cat.pool,items[0]);step=0;turn=0;slots=[Array(N).fill(null),Array(N).fill(null)];lastFill=-1;render()}
+function render(){
+  const it=items[turn][step],my=slots[turn],p=players[turn];
+  const list=my.map((s,k)=>{
+    const cls=s?`filled ${k===0?"r1":""} ${k===lastFill?"fresh":""}`:"free";
+    const inner=s?`<b>${esc(s[0])}</b>${s[1]?`<small>${esc(s[1])}</small>`:""}`:`<small>frei</small>`;
+    return `<li><button class="slot ${cls}" data-k="${k}" ${s?"disabled":""} aria-label="Platz ${k+1}${s?": "+esc(s[0]):""}"><span class="n">${k+1}</span><span class="v">${inner}</span></button></li>`;
+  }).join("");
+  app.innerHTML=`${board(turn)}<div class="head"><div><div class="label tc p${turn}">${esc(p.name)} rankt</div><div class="cat">${esc(cat.name)}</div></div><div class="count">${step}/${N} gesetzt</div></div>
+   <div class="current pop"><div class="label">Nummer ${step+1} von ${N}</div><div class="item">${esc(it[0])}</div>${it[1]?`<div class="meta">${esc(it[1])}</div>`:""}</div>
+   <p class="hint">Tipp auf einen freien Platz.</p><ul class="slots">${list}</ul>`;
+  app.querySelectorAll(".slot.free").forEach(b=>b.onclick=()=>place(+b.dataset.k));
+}
+function place(k){
+  if(slots[turn][k])return;slots[turn][k]=items[turn][step];lastFill=k;step++;
+  if(step<N){render();return}
+  if(turn===0)handoff();else results();
+}
+function handoff(){
+  app.innerHTML=`${board(1)}<div class="handoff"><div class="label">${esc(players[0].name)} ist fertig</div>
+   <div class="done">Gib das Handy an ${esc(players[1].name)}.</div><p class="hint">Nicht spicken. Du bekommst deine eigenen 8 Dinge.</p>
+   <div class="row"><button class="primary" id="go">${esc(players[1].name)} startet</button></div></div>`;
+  const g=document.getElementById("go");g.onclick=()=>{turn=1;step=0;lastFill=-1;render()};g.focus();
+}
+function results(){
+  const data=[0,1].map(k=>{
+    const order=[...items[k]].sort((a,b)=>a[2]-b[2]);
+    const rows=order.map(x=>{
+      const lo=order.findIndex(y=>y[2]===x[2]),hi=order.length-1-[...order].reverse().findIndex(y=>y[2]===x[2]);
+      const q=slots[k].findIndex(s=>s===x);
+      const d=q<lo?lo-q:q>hi?q-hi:0;
+      return {x,lo,hi,q,pt:Math.max(0,3-d)};
+    });
+    return {rows,sum:rows.reduce((a,r)=>a+r.pt,0)};
+  });
+  const sum=data.map(d=>d.sum);
+  players[0].score+=sum[0];players[1].score+=sum[1];roundNo++;
+  const over=(players[0].score>=WIN||players[1].score>=WIN)&&players[0].score!==players[1].score;
+  const win=sum[0]===sum[1]?"Unentschieden in dieser Runde.":`${esc(players[sum[0]>sum[1]?0:1].name)} gewinnt die Runde.`;
+  const table=k=>`<div class="tbl"><table class="p${k}"><thead><tr><th>Soll</th><th class="pn">${esc(players[k].name)}</th><th class="c">Dein Platz</th><th class="c">Pkt</th></tr></thead>
+    <tbody>${data[k].rows.map(r=>`<tr><td class="rk">${r.lo===r.hi?r.lo+1:(r.lo+1)+"–"+(r.hi+1)}</td><td class="nm">${esc(r.x[0])}<span class="tg t-${tierOf(r.x[2])}">${TNAME[tierOf(r.x[2])]}</span></td><td class="pp"><span>${r.q+1}</span></td><td class="pp"><small>+${r.pt}</small></td></tr>`).join("")}</tbody>
+    <tfoot><tr><td></td><td>Punkte</td><td></td><td class="tot">${sum[k]}</td></tr></tfoot></table></div>`;
+  app.innerHTML=`${board(-1)}<div><div class="label">${esc(cat.name)}</div><div class="done" style="margin-top:4px">${win}</div></div>
+   <p class="hint">„Soll“ ist der Platz laut Stufe. Gleiche Stufe heißt: jede Reihenfolge innerhalb davon zählt als richtig.</p>
+   ${table(0)}${table(1)}
+   <p class="hint">Die Stufen sind eine Einschätzung, wie die meisten es sehen würden. Darüber streiten ist erlaubt.</p>
+   <div class="row"><button class="primary" id="again">${over?"Endstand ansehen":"Nächste Runde"}</button><button class="ghost" id="reset">Neues Spiel</button></div>`;
+  const a=document.getElementById("again");a.onclick=over?victory:home;a.focus();
+  document.getElementById("reset").onclick=setup;
+}
+function victory(){
+  const w=players[0].score>players[1].score?0:1,l=1-w;
+  app.innerHTML=`<header><h1>Blind Ranking <span>1–8</span></h1></header>
+   <div class="handoff victory p${w}"><div class="label">Nach ${roundNo} Runden</div>
+   <div class="vname">${esc(players[w].name)} gewinnt</div>
+   <div class="vscore">${players[w].score} : ${players[l].score}</div>
+   <p class="hint">${esc(players[w].name)} hat als Erstes ${WIN} Punkte geknackt.</p>
+   <div class="row"><button class="primary" id="re">Revanche</button><button class="ghost" id="names">Andere Namen</button></div></div>`;
+  const r=document.getElementById("re");r.onclick=()=>{players.forEach(p=>p.score=0);roundNo=0;home()};r.focus();
+  document.getElementById("names").onclick=setup;
+}
+setup();
+</script>
+</body>
+</html>
